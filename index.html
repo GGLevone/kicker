@@ -87,7 +87,11 @@ td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight
 .sheet{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px 30px}
 .qm{width:26px;height:26px;border-radius:50%;border:0;background:var(--card);color:var(--mu);font:700 13px Manrope,sans-serif;cursor:pointer;flex:none;padding:0;margin-left:8px;vertical-align:middle}
 .card .qm{background:#FFFFFF}.seg .qm{border-bottom:0;margin:0 0 6px auto;align-self:center;padding:0;color:var(--mu);background:var(--card);border-radius:50%}h2 .qm{transform:translateY(-4px)}
-.sbttl{font-weight:700;font-size:15px;margin:16px 2px 0;display:flex;align-items:center;gap:6px}
+.sbttl{font-weight:700;font-size:15px;margin:16px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rankrot{flex:none;border-radius:999px;background:#FFFFFF;color:var(--tx);border:1px solid var(--line);font:700 11px/1.25 Manrope,sans-serif;min-height:36px;padding:8px 11px;cursor:pointer;white-space:nowrap}
+.rankrot.on{color:var(--acc);border-color:var(--acc)}
+.rankrot .rdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+.rmedal{flex:none;width:25px;text-align:center;font-size:19px}
 .sb{background:var(--ink);border-radius:24px;padding:14px;color:#fff;margin:8px 0}
 .sbh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}.sbh .blue{color:#8FA7BF}.sbh .red{color:#E7836F}
 .sbm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
@@ -359,7 +363,8 @@ function editorHTML(own,o,title){const c=o.cur;if(!c)return'';
   const side=(k,cls)=>{const t=c[k];return`<div class="sbt ${cls}">${t.map((id,j)=>`<div class="sbp"><span class="sbr">${t.length===2?(j===0?'Атака':'Защита'):'1 на 1'}</span>${c.fixed?`<b>${esc(nm(id))}</b>`:`<select class="sbs" data-chg="setpos" data-own="${own}" data-k="${k}" data-j="${j}">${o.ids.map(i=>`<option value="${i}" ${i===id?'selected':''}>${esc(nm(i))}</option>`).join('')}</select>`}${o.pg?`<input class="pgi sbg" type="number" inputmode="numeric" min="0" data-pg="${id}" data-own="${own}" value="${esc((c.g||{})[id])}" placeholder="голы">`:''}</div>`).join('')}
 </div>`};const sw=k=>c[k].length===2?`<button class="sbx" data-act="swap" data-own="${own}" data-k="${k}">${ic('swap',13)} позиции</button>`:'<span></span>';
   const on=new Set([...c.a,...c.b]),rest=c.fixed?[]:o.ids.filter(i=>!on.has(i));
-  return`<div class="sbttl">${title}</div>
+  const rankBtn=own==='s'?`<button class="rankrot ${o.rank?'on':'off'}" data-act="srank"><span class="rdot"></span><span>Ротация по дивизиону — ${o.rank?'вкл.':'выкл.'}</span></button>`:'';
+  return`<div class="sbttl"><span>${title}</span>${rankBtn}</div>
   <div class="sb"><div class="sbh"><span class="blue">Синие · ${pa}%</span><span class="red">${100-pa}% · Красные</span></div>
   <div class="sbm">${side('a','blue')}<div class="sbsc"><input class="sbin blue" type="number" inputmode="numeric" min="0" data-sc="a" data-own="${own}" value="${esc(c.sa)}" placeholder="0"><span>:</span><input class="sbin red" type="number" inputmode="numeric" min="0" data-sc="b" data-own="${own}" value="${esc(c.sb)}" placeholder="0"></div>${side('b','red')}</div>${sw('a')||sw('b')?`<div class="sbf">${sw('a')}${sw('b')}</div>`:''}</div>
   <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="mini" data-act="togpg" data-own="${own}">Голы: ${o.pg?'вкл':'выкл'}</button>${!c.fixed&&o.ids.length>=4?`<button class="mini" data-act="fmt" data-own="${own}">${c.a.length===2?'1 на 1':'2 на 2'}</button>`:''}<span class="grow"></span><span style="display:inline-flex;align-items:center;gap:6px"><span class="muted">до</span><select data-chg="setto" data-own="${own}" style="width:auto;background:var(--card);border-color:transparent;font-weight:700">${[10,8,7,6,5,3].map(n=>`<option ${+(o.to||10)===n?'selected':''}>${n}</option>`).join('')}</select></span>${qm('Введите голы проигравших — победителям счёт поставится сам. Можно вписать любой счёт вручную.')}</div>
@@ -376,15 +381,15 @@ function gamesList(ms,undo){if(!ms.length)return'';const l=[...ms].reverse();
 
 /* ---------- экраны ---------- */
 function vRating(){
-  const Rm=RD(RMODE),Sm=SD(RMODE);const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
+  const Rm=RD(RMODE),Sm=SD(RMODE),rm=rankInfo(S.players.map(p=>p.id),Rm,Sm),medal=id=>`<span class="rmedal">${rm[id]&&rm[id].div===2?'🥇':rm[id]&&rm[id].div===1?'🥈':'🥉'}</span>`;const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
   if(!S.players.length)return empty('Пока нет игроков',ONLINE?'Добавьте их во вкладке «Игроки».':'Добавьте их во вкладке «Игроки» или загрузите демо в настройках.');
   return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Серым — меньше 3 игр (калибровка).')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
   <div class="seg"><button class="${RMODE==='2'?'on':''}" data-act="rmode" data-m="2">2 на 2</button><button class="${RMODE==='1'?'on':''}" data-act="rmode" data-m="1">1 на 1</button></div>
   ${list.length?'':'<p class="hint">В этой дисциплине ещё нет игр.</p>'}
-  ${list.length?(()=>{const x=list[0],w=x.s.g?Math.round(100*x.s.w/x.s.g):0;return`<div class="lead" data-act="profile" data-id="${x.p.id}"><div class="grow"><div style="font-size:12px;color:#9D9C98;font-weight:600">ЛИДЕР</div><div class="nm">${esc(nm(x.p.id))}</div><div class="lrt">${Math.round(x.r)}</div></div>
+  ${list.length?(()=>{const x=list[0],w=x.s.g?Math.round(100*x.s.w/x.s.g):0;return`<div class="lead" data-act="profile" data-id="${x.p.id}"><div class="grow"><div style="font-size:12px;color:#9D9C98;font-weight:600">ЛИДЕР</div><div class="nm">${esc(nm(x.p.id))}</div><div class="lrt">${Math.round(x.r)}</div></div>${medal(x.p.id)}
     <div class="ring" style="background:conic-gradient(#D9533F ${w*3.6}deg,#3A3C3F 0)"><div style="width:46px;height:46px;border-radius:50%;background:#1E1F21;display:grid;place-items:center">${w}%</div></div></div>`})():''}
   ${list.length>1?`<div class="card list">${list.slice(1).map((x,k)=>{const i=k+1;return`<div class="li" data-act="profile" data-id="${x.p.id}">
-   <span class="rank ${i===1?'top0':''}">${String(i+1).padStart(2,'0')}</span><span class="grow">${esc(nm(x.p.id))}${gtag(x.p.id)}${TGU()&&x.p.tg===TGU().id?' <span class="tag">вы</span>':''}<small>${x.s.g} игр · ${pct(x.s.w,x.s.g)} побед</small></span>
+   <span class="rank ${i===1?'top0':''}">${String(i+1).padStart(2,'0')}</span><span class="grow">${esc(nm(x.p.id))}${gtag(x.p.id)}${TGU()&&x.p.tg===TGU().id?' <span class="tag">вы</span>':''}<small>${x.s.g} игр · ${pct(x.s.w,x.s.g)} побед</small></span>${medal(x.p.id)}
    <b class="${x.s.g<3?'muted':''}">${Math.round(x.r)}</b></div>`}).join('')}</div>`:''}
 `}
 
@@ -412,8 +417,6 @@ function vSession(){const s=activeSession();
   return`<div class="row between"><h2>Вечер</h2><button class="mini" data-act="editRoster">+ Игрок</button></div>
   <p class="muted" style="margin-top:0">${fmtDate(s.ts)} · хост: ${esc(s.host||'—')} · игроков: ${s.ids.length} · сыграно: ${ms.length}</p>
   <div class="seg"><button class="${s.manual?'':'on'}" data-act="smode" data-m="auto">Авто-подбор</button><button class="${s.manual?'on':''}" data-act="smode" data-m="manual">Свои составы</button>${qm(s.manual?'Выбирайте игроков в списках сами. После игры состав остаётся — удобно для реванша.':'Программа ставит в игру тех, кто дольше ждёт, меняет минимум троих и не даёт играть больше 2 игр подряд. Иногда выпадает Эль Класико.')}</div>
-  <div class="chips" style="margin-top:-4px"><button class="chip ${s.rank?'on':''}" data-act="srank">Ротация по рангу${s.rank?' · вкл':''}</button></div>
-
   ${thBox}${s.ids.length<2?'<div class="card">Нужно минимум 2 игрока — нажмите «+ Игрок».</div>':editorHTML('s',s,edTitle)}
   <div class="tw"><div>${nextBox}</div><div>${tableHTML(ctxTable('s',s.id,s.ids).sort((x,y)=>y.d-x.d),'Таблица вечера')}${gamesList(ms,true)}</div></div>
   <button class="btn danger" data-act="endSession">Завершить вечер</button>`}

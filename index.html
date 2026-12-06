@@ -126,7 +126,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </style>
 </head>
 <body>
-<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№12</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button><button class="ib" data-act="tab" data-tab="more" aria-label="Настройки" id="bset"></button></header>
+<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№12</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button> </header>
 <main id="app"></main>
 <nav>
 <button data-act="tab" data-tab="rating" aria-label="Рейтинг"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/></svg><span>Рейтинг</span></button>
@@ -692,7 +692,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.dataset.f)FORM[el.
     const to=String(o.to||10);if(v>=0&&v<+to&&other&&other.value===''){other.value=to;o.cur['s'+ok]=to}save()}}});
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.chg&&CH[el.dataset.chg])CH[el.dataset.chg](el)});
 try{['600 40px Oswald','400 30px Manrope','600 30px Manrope'].forEach(f=>document.fonts.load(f))}catch(e){}
-document.getElementById('bref').innerHTML=ic('refresh',18);document.getElementById('bset').innerHTML=ic('gear',18);snapAll();render();setSync(ONLINE?'wait':'');
+document.getElementById('bref').innerHTML=ic('refresh',18);snapAll();render();setSync(ONLINE?'wait':'');
 window.addEventListener('load',()=>{const w=window.Telegram&&Telegram.WebApp;if(w){try{w.ready();w.expand();w.setHeaderColor('#FFFFFF');w.setBackgroundColor('#FFFFFF')}catch(e){}}render()});
 if(ONLINE){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(NEEDRENDER&&!MODALFN&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){NEEDRENDER=false;render()}},50));

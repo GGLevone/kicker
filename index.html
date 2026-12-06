@@ -288,7 +288,7 @@ function rankedNext(s,ms){
   const lm=ms[ms.length-1],lastIds=lm?[...lm.a,...lm.b]:[],sit=ids.filter(i=>!lastIds.includes(i)),ok=ids.filter(i=>lastIds.includes(i)&&info[i].streak<2),required=sit.length>=3&&ok.length?3:Math.min(4,sit.length);
   let best=null,bs=1e9;
   for(const f of combos(pool,size)){
-    if(size===4&&lm){const fresh=f.filter(i=>!lastIds.includes(i)).length;if(fresh<required)continue;if(ok.some(i=>!f.includes(i))&&f.some(i=>lastIds.includes(i)&&info[i].streak>=2))continue}
+    if(size===4&&lm){const fresh=f.filter(i=>!lastIds.includes(i)).length;if(fresh<required||(n<=8&&fresh>3))continue;if(ok.some(i=>!f.includes(i))&&f.some(i=>lastIds.includes(i)&&info[i].streak>=2))continue}
     const queue=(baseWait-f.reduce((v,i)=>v+info[i].waited,0))*4+f.reduce((v,i)=>v+order.indexOf(i),0)-minPos;
     let affinity=0;for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)affinity+=rankAffinity(f[i],f[j],rm);
     const sc=queue+affinity*4+Math.random()*12;if(sc<bs){bs=sc;best=f}
@@ -306,7 +306,7 @@ function sessNext0(s,ms){const ids=s.ids,n=ids.length,L=ms.length;if(n<2)return 
   else{const lastIds=[...ms[L-1].a,...ms[L-1].b],sit=ids.filter(i=>!lastIds.includes(i)).sort(pr),
       stay=ids.filter(i=>lastIds.includes(i)).sort((x,y)=>info[x].tot-info[y].tot||info[x].streak-info[y].streak||info[x].r-info[y].r),
       ok=stay.filter(i=>info[i].streak<2);
-    pick=sit.slice(0,Math.min(sit.length,ok.length?3:4));
+    pick=sit.slice(0,Math.min(sit.length,ok.length?(n>=9?4:3):4));
     for(const i of[...ok,...stay.filter(x=>!ok.includes(x)),...sit]){if(pick.length>=4)break;if(!pick.includes(i))pick.push(i)}}
   return pickNext(pick,ms,15)}
 function throneState(s,ms){if(!s.throne)return null;const T=s.throne,tm=ms.filter(m=>m.kind==='throne');let step=0,end=null;
@@ -424,7 +424,7 @@ function vSession(){const s=activeSession();
   const edTitle=s.cur&&s.cur.kind==='throne'?evI('crown',`Трон · игра ${th.step+1} из 3 · банк +${th.bank}`):s.cur&&s.cur.kind==='clasico'?evI('bolt','Эль Класико'):s.manual?'Игра':'Сейчас играют';
   return`<div class="row between"><h2>Вечер</h2><button class="mini" data-act="editRoster">+ Игрок</button></div>
   <p class="muted" style="margin-top:0">${fmtDate(s.ts)} · хост: ${esc(s.host||'—')} · игроков: ${s.ids.length} · сыграно: ${ms.length}</p>
-  <div class="seg"><button class="${s.manual?'':'on'}" data-act="smode" data-m="auto">Авто-подбор</button><button class="${s.manual?'on':''}" data-act="smode" data-m="manual">Свои составы</button>${qm(s.manual?'Выбирайте игроков в списках сами. После игры состав остаётся — удобно для реванша.':'Программа ставит в игру тех, кто дольше ждёт, меняет минимум троих и не даёт играть больше 2 игр подряд. Иногда выпадает Эль Класико.')}</div>
+  <div class="seg"><button class="${s.manual?'':'on'}" data-act="smode" data-m="auto">Авто-подбор</button><button class="${s.manual?'on':''}" data-act="smode" data-m="manual">Свои составы</button>${qm(s.manual?'Выбирайте игроков в списках сами. После игры состав остаётся — удобно для реванша.':'Программа ставит в игру тех, кто дольше ждёт. До 8 игроков меняются максимум трое, от 9 обычно меняются все четверо. Больше 2 игр подряд играть нельзя, если есть замена. Иногда выпадает Эль Класико.')}</div>
   ${thBox}${s.ids.length<2?'<div class="card">Нужно минимум 2 игрока — нажмите «+ Игрок».</div>':editorHTML('s',s,edTitle)}
   <div class="tw"><div>${nextBox}</div><div>${tableHTML(ctxTable('s',s.id,s.ids).sort((x,y)=>y.d-x.d),'Таблица вечера')}${gamesList(ms,true)}</div></div>
   <button class="btn danger" data-act="endSession">Завершить вечер</button>`}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Шашлычная №69</title>
+<title>Шашлычная №12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
 <script>window.__H=location.hash;</script>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -91,7 +91,7 @@ td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight
 .rankrot{flex:none;border-radius:999px;background:#FFFFFF;color:var(--tx);border:1px solid var(--line);font:700 11px/1.25 Manrope,sans-serif;min-height:36px;padding:8px 11px;cursor:pointer;white-space:nowrap}
 .rankrot.on{color:var(--acc);border-color:var(--acc)}
 .rankrot .rdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
-.rmedal{flex:none;width:25px;text-align:center;font-size:19px}
+.rmedal{flex:none;width:25px;text-align:center;font-size:19px}.rmedal svg{display:block}.rmedal.gold{color:#D5A53D}.rmedal.silver{color:#A4A9AF}.rmedal.bronze{color:#B9774F}
 .sb{background:var(--ink);border-radius:24px;padding:14px;color:#fff;margin:8px 0}
 .sbh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}.sbh .blue{color:#8FA7BF}.sbh .red{color:#E7836F}
 .sbm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
@@ -122,7 +122,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </style>
 </head>
 <body>
-<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i>№69</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button><button class="ib" data-act="tab" data-tab="more" aria-label="Настройки" id="bset"></button></header>
+<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№12</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button><button class="ib" data-act="tab" data-tab="more" aria-label="Настройки" id="bset"></button></header>
 <main id="app"></main>
 <nav>
 <button data-act="tab" data-tab="rating" aria-label="Рейтинг"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/></svg><span>Рейтинг</span></button>
@@ -132,6 +132,8 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </nav>
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
 <script>
+const APP_VERSION='1.2',APP_MARK='№'+APP_VERSION.replace(/\./g,'');
+document.title='Шашлычная '+APP_MARK;document.getElementById('appver').textContent=APP_MARK;
 /* ===== НАСТРОЙКА: вставьте сюда URL веб-приложения Apps Script (…/exec) ===== */
 const API='https://script.google.com/macros/s/AKfycbxw5GK0VT6rD2zbqMB_E0jFR7zOr_h9nkyTQGr79sCbctTkyXt2RQpcYwAn6CbiaOcHRw/exec';
 /* ========================================================================== */
@@ -381,7 +383,9 @@ function gamesList(ms,undo){if(!ms.length)return'';const l=[...ms].reverse();
 
 /* ---------- экраны ---------- */
 function vRating(){
-  const Rm=RD(RMODE),Sm=SD(RMODE),rm=rankInfo(S.players.map(p=>p.id),Rm,Sm),medal=id=>`<span class="rmedal">${rm[id]&&rm[id].div===2?'🥇':rm[id]&&rm[id].div===1?'🥈':'🥉'}</span>`;const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
+  const Rm=RD(RMODE),Sm=SD(RMODE),rm=rankInfo(S.players.map(p=>p.id),Rm,Sm);
+  const medal=id=>{const d=rm[id]?rm[id].div:0,c=d===2?'gold':d===1?'silver':'bronze',t=d===2?'Золото':d===1?'Серебро':'Бронза';return`<span class="rmedal ${c}" title="${t}"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7 2h4l1 8H8z" fill="#4F6D8A"/><path d="M13 2h4l-1 8h-4z" fill="#D9533F"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/></svg></span>`};
+  const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
   if(!S.players.length)return empty('Пока нет игроков',ONLINE?'Добавьте их во вкладке «Игроки».':'Добавьте их во вкладке «Игроки» или загрузите демо в настройках.');
   return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Серым — меньше 3 игр (калибровка).')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
   <div class="seg"><button class="${RMODE==='2'?'on':''}" data-act="rmode" data-m="2">2 на 2</button><button class="${RMODE==='1'?'on':''}" data-act="rmode" data-m="1">1 на 1</button></div>
@@ -516,7 +520,7 @@ function summaryPNG(kind,o){
   const font=(sz,wt)=>c.font=`${wt||400} ${sz}px ${F}`;
   const wrap=(t,maxW)=>{const ws=String(t).split(' '),out=[];let l='';ws.forEach(w=>{const tt=l?l+' '+w:w;if(c.measureText(tt).width>maxW&&l){out.push(l);l=w}else l=tt});if(l)out.push(l);return out};
   function draw(dry){let y=PAD;
-    font(30,500);if(!dry){c.fillStyle=MU;c.fillText('Кикер · Шашлычная №69',PAD,y+30)}y+=58;
+    font(30,500);if(!dry){c.fillStyle=MU;c.fillText('Кикер · Шашлычная '+APP_MARK,PAD,y+30)}y+=58;
     fontN(78,600);const title=(kind==='s'?'Итоги вечера':String(o.name)).toUpperCase();if(!dry){c.fillStyle=INK;c.fillText(title,PAD,y+64)}
     font(34,500);if(!dry){c.fillStyle=MU;c.textAlign='right';c.fillText(fmtDate(o.ts),W-PAD,y+60);c.textAlign='left'}y+=104;
     const banner=kind==='s'?(m?['Лучший игрок вечера',nm(m.id),`${m.w} побед из ${m.g} · рейтинг ${m.d>=0?'+':''}${Math.round(m.d)}`,'«'+mvpPh(o)+'»']:null)

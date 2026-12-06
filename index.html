@@ -140,21 +140,30 @@ let ADMIN='',LOADED=!ONLINE,SNAP={},Q=[],FT=null,FLUSHING=false,SYNC='',NEEDREND
 function snapAll(){SNAP={};COLLS.forEach(c=>{SNAP[c]={};S[c].forEach(o=>SNAP[c][o.id]=strip(o))})}
 function save(){cacheLocal();if(!ONLINE)return;
   COLLS.forEach(c=>{const seen={};SNAP[c]=SNAP[c]||{};
-    S[c].forEach(o=>{const j=strip(o);seen[o.id]=1;if(SNAP[c][o.id]!==j){SNAP[c][o.id]=j;Q=Q.filter(q=>!(q.c===c&&q.id===o.id));Q.push({op:'put',c,id:o.id,obj:JSON.parse(j)})}});
-    Object.keys(SNAP[c]).forEach(id=>{if(!seen[id]){delete SNAP[c][id];Q=Q.filter(q=>!(q.c===c&&q.id===id));Q.push({op:'del',c,id})}})});
+    S[c].forEach(o=>{const j=strip(o),baseRev=c==='tours'?+(JSON.parse(SNAP[c][o.id]||'{}').rev||0):0;seen[o.id]=1;if(SNAP[c][o.id]!==j){SNAP[c][o.id]=j;Q=Q.filter(q=>!(q.op==='put'&&q.c===c&&q.id===o.id));const op={op:'put',c,id:o.id,obj:JSON.parse(j)};if(c==='tours')op.baseRev=baseRev;Q.push(op)}});
+    Object.keys(SNAP[c]).forEach(id=>{if(!seen[id]){const old=JSON.parse(SNAP[c][id]||'{}'),baseRev=c==='tours'?+(old.rev||0):0;delete SNAP[c][id];Q=Q.filter(q=>!(q.c===c&&q.id===id));const op={op:'del',c,id};if(c==='tours')op.baseRev=baseRev;if(c==='matches'&&old.ctx)op.ctx=old.ctx;Q.push(op)}})});
   if(Q.length){setSync('wait');clearTimeout(FT);FT=setTimeout(flush,400)}}
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,initData:INITF()})});return r.json()}
-async function flush(){if(FLUSHING||!Q.length)return;FLUSHING=true;const ops=Q.slice();let retry=false;
-  try{const j=await api({action:'sync',ops});if(!j.ok)throw new Error(j.error);Q=Q.filter(q=>!ops.includes(q));setSync(Q.length?'wait':'ok')}
-  catch(e){const a=e.message==='auth';setSync(a?'auth':'err');retry=!a}
+async function flush(){if(FLUSHING||!Q.length)return;FLUSHING=true;const ops=Q.slice();let retry=false,tourId='';
+  try{const j=await api({action:'sync',ops});if(!j.ok){tourId=j.id||'';throw new Error(j.error)}Q=Q.filter(q=>!ops.includes(q));
+    Object.entries(j.revs||{}).forEach(([id,rev])=>{const t=S.tours.find(x=>x.id===id);if(t){t.rev=rev;SNAP.tours[id]=strip(t)}Q.forEach(q=>{if(q.c==='tours'&&q.id===id){q.baseRev=rev;if(q.obj)q.obj.rev=rev}})});cacheLocal();setSync(Q.length?'wait':'ok')}
+  catch(e){
+    if(e.message==='duplicate'||e.message==='conflict'){
+      const ids=new Set(S.matches.filter(m=>m.ctx&&m.ctx.t==='t'&&m.ctx.id===tourId).map(m=>m.id));
+      Q=Q.filter(q=>!(q.c==='tours'&&q.id===tourId)&&!(q.c==='matches'&&(ids.has(q.id)||(q.obj&&q.obj.ctx&&q.obj.ctx.t==='t'&&q.obj.ctx.id===tourId)||(q.ctx&&q.ctx.t==='t'&&q.ctx.id===tourId)||String(q.id).startsWith('tm_'+tourId+'_'))));
+      const ok=await pull(true,true);if(ok)flash(e.message==='duplicate'?'Этот результат уже внесён. Сетка обновлена.':'Турнир изменился на другом устройстве. Актуальная сетка загружена.');else setTimeout(()=>pull(true,true),5000)
+    }else{const a=e.message==='auth';setSync(a?'auth':'err');retry=!a}
+  }
   finally{FLUSHING=false;if(retry)setTimeout(flush,5000);else if(Q.length)flush()}}
-async function pull(force){if(!ONLINE||Q.length||FLUSHING)return;
-  try{if(force)setSync('wait');const r=await fetch(API+'?action=state');const j=await r.json();if(!j.ok)throw 0;if(Q.length||FLUSHING)return;
+async function pull(force,recovery){if(!ONLINE||(!recovery&&(Q.length||FLUSHING)))return false;
+  try{if(force)setSync('wait');const r=await fetch(API+'?action=state');const j=await r.json();if(!j.ok)throw 0;if(!recovery&&(Q.length||FLUSHING))return false;
     ADMIN=String(j.admin||'');const nd=Object.assign(blank(),j.data);
     const changed=COLLS.some(c=>nd[c].length!==Object.keys(SNAP[c]||{}).length||nd[c].some(o=>(SNAP[c]||{})[o.id]!==strip(o)));
-    setSync('ok');const first=!LOADED;LOADED=true;if(!changed){if(first)render();return}S=nd;snapAll();cacheLocal();
-    const ae=document.activeElement;if(!first&&(MODALFN||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!force)))NEEDRENDER=true;else render()}
-  catch(e){setSync('err');if(!LOADED){LOADED=true;render()}}}
+    setSync(recovery&&Q.length?'wait':'ok');const first=!LOADED;LOADED=true;if(!changed&&!recovery){if(first)render();return true}S=nd;
+    if(recovery)Q.forEach(q=>{if(q.op==='put'){const i=S[q.c].findIndex(o=>o.id===q.id),o=JSON.parse(strip(q.obj));if(i<0)S[q.c].push(o);else S[q.c][i]=o}else S[q.c]=S[q.c].filter(o=>o.id!==q.id)});
+    snapAll();cacheLocal();
+    const ae=document.activeElement;if(!first&&(MODALFN||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!force)))NEEDRENDER=true;else render();return true}
+  catch(e){setSync('err');if(!LOADED){LOADED=true;render()}return false}}
 function setSync(s){SYNC=s;const el=document.getElementById('sync');if(el)el.innerHTML=ONLINE?({ok:'<span class="dot" style="background:#4F8A5E"></span>',wait:'<span class="dot" style="background:#C9C6BE"></span>',err:'<span style="color:#D9533F">нет связи</span>',auth:'<span style="color:#D9533F">откройте через Telegram</span>'}[s]||''):'локально'}
 function hashInit(){try{return new URLSearchParams((window.__H||'').slice(1)).get('tgWebAppData')||''}catch(e){return''}}
 const INITF=()=>(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||hashInit();
@@ -222,10 +231,12 @@ function pickNext(ids,ms,div){
   if(n<4)return{a:[order[0]],b:[order[1]]};
   const f=order.slice(0,4),R=C.R;
   const together=(x,y)=>ms.filter(m=>(m.a.includes(x)&&m.a.includes(y))||(m.b.includes(x)&&m.b.includes(y))).length;
+  const partners={};ms.forEach((m,k)=>[m.a,m.b].forEach(t=>{if(t.length!==2)return;const key=[...t].sort().join('|'),h=partners[key]||(partners[key]={count:0,last:-1});h.count++;h.last=k}));
+  const repeat=t=>{const h=partners[[...t].sort().join('|')];if(!h)return 0;const ago=ms.length-1-h.last,recent=ago===0?35:ago<=2?20:ago<=5?8:0;return recent+Math.max(0,h.count-1)*10};
   const lm=ms[ms.length-1];let best=null,bs=1e9;
   for(const[ta,tb]of[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]]){
     const A=ta.map(i=>f[i]),B=tb.map(i=>f[i]);
-    let sc=Math.abs(avg(A.map(i=>R[i]??BASE))-avg(B.map(i=>R[i]??BASE)))+div*(together(...A)+together(...B))+Math.random()*5;
+    let sc=Math.abs(avg(A.map(i=>R[i]??BASE))-avg(B.map(i=>R[i]??BASE)))+div*(together(...A)+together(...B))+repeat(A)+repeat(B)+Math.random()*5;
     if(lm&&((sameSet(lm.a,A)&&sameSet(lm.b,B))||(sameSet(lm.a,B)&&sameSet(lm.b,A))))sc+=80;
     sc+=60*(prefConf(A)+prefConf(B))+15*(leanConf(A)+leanConf(B));
     if(sc<bs){bs=sc;best={a:A,b:B}}}
@@ -241,16 +252,45 @@ function rotInfo(s,ms){const L=ms.length,info={};
 const roleOf=i=>{const p=P(i)||{};if(p.pos&&p.pos!=='any')return p.pos;const s=C.st[i];if(!s||s.ag<3||s.dg<3)return'';const a=s.aw/s.ag,d=s.dw/s.dg;return Math.abs(a-d)<.1?'':a>d?'atk':'def'};
 const leanConf=t=>{const p0=(P(t[0])||{}).pos,p1=(P(t[1])||{}).pos;if(p0&&p0!=='any'&&p1&&p1!=='any')return 0;const a=roleOf(t[0]),b=roleOf(t[1]);return a&&a===b?1:0};
 const prefConf=t=>{const a=(P(t[0])||{}).pos,b=(P(t[1])||{}).pos;return a&&a!=='any'&&a===b?1:0};
+function rankInfo(ids,R,st){
+  const out={},l=ids.filter(id=>(st[id]||{}).g>=5).sort((x,y)=>(R[y]??BASE)-(R[x]??BASE)),n=l.length,g=Math.ceil(n/4),b=Math.ceil(n/4),silver=[];
+  ids.forEach(id=>out[id]={div:0,half:'mid',eligible:false});
+  l.forEach((id,i)=>{const div=i<g?2:i>=n-b?0:1;out[id]={div,half:'mid',eligible:true};if(div===1)silver.push(id)});
+  silver.forEach((id,i)=>{out[id].half=silver.length%2&&i===Math.floor(silver.length/2)?'mid':i<silver.length/2?'upper':'lower'});
+  return out;
+}
+function rankAffinity(a,b,rm){
+  const x=rm[a].div,y=rm[b].div;if(x===y)return 0;if(Math.abs(x-y)===2)return 4;
+  const silver=x===1?a:b,half=rm[silver].half;if(half==='mid')return 1;
+  return x===2||y===2?(half==='upper'?0.5:2.5):(half==='lower'?0.5:2.5);
+}
 function clasicoCur(top){let A=[top[0],top[3]],B=[top[1],top[2]];const A2=[top[0],top[2]],B2=[top[1],top[3]];
   if(prefConf(A)+prefConf(B)>prefConf(A2)+prefConf(B2)){A=A2;B=B2}return{a:posAssign(A),b:posAssign(B),kind:'clasico'}}
 function orient(c,lm){if(!c||!lm)return c;const k=c.a.filter(i=>lm.a.includes(i)).length+c.b.filter(i=>lm.b.includes(i)).length,
   sw=c.a.filter(i=>lm.b.includes(i)).length+c.b.filter(i=>lm.a.includes(i)).length;if(k>sw){const t=c.a;c.a=c.b;c.b=t}return c}
 function sessNext(s,ms){return orient(sessNext0(s,ms),ms[ms.length-1])}
+function combos(a,k,start=0,cur=[],out=[]){if(cur.length===k){out.push([...cur]);return out}for(let i=start;i<=a.length-k+cur.length;i++){cur.push(a[i]);combos(a,k,i+1,cur,out);cur.pop()}return out}
+function rankedNext(s,ms){
+  const ids=s.ids,n=ids.length;if(n<2)return null;const size=n<4?2:4,info=rotInfo(s,ms);
+  const pr=(x,y)=>info[y].waited-info[x].waited||info[x].g-info[y].g||info[x].r-info[y].r;
+  const order=[...ids].sort(pr),pool=order.slice(0,Math.min(n,size+4)),rm=rankInfo(S.players.map(p=>p.id),size===2?C.R1:C.R,size===2?C.st1:C.st);
+  const first=order.slice(0,size),baseWait=first.reduce((v,i)=>v+info[i].waited,0),minPos=size*(size-1)/2;
+  const lm=ms[ms.length-1],lastIds=lm?[...lm.a,...lm.b]:[],sit=ids.filter(i=>!lastIds.includes(i)),ok=ids.filter(i=>lastIds.includes(i)&&info[i].streak<2),required=sit.length>=3&&ok.length?3:Math.min(4,sit.length);
+  let best=null,bs=1e9;
+  for(const f of combos(pool,size)){
+    if(size===4&&lm){const fresh=f.filter(i=>!lastIds.includes(i)).length;if(fresh<required)continue;if(ok.some(i=>!f.includes(i))&&f.some(i=>lastIds.includes(i)&&info[i].streak>=2))continue}
+    const queue=(baseWait-f.reduce((v,i)=>v+info[i].waited,0))*4+f.reduce((v,i)=>v+order.indexOf(i),0)-minPos;
+    let affinity=0;for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)affinity+=rankAffinity(f[i],f[j],rm);
+    const sc=queue+affinity*4+Math.random()*12;if(sc<bs){bs=sc;best=f}
+  }
+  return pickNext(best||first,ms,15);
+}
 function sessNext0(s,ms){const ids=s.ids,n=ids.length,L=ms.length;if(n<2)return null;const info=rotInfo(s,ms);
   const pr=(x,y)=>info[y].waited-info[x].waited||info[x].g-info[y].g||info[x].r-info[y].r;
-  if(n<4){const o=[...ids].sort(pr);return{a:[o[0]],b:[o[1]]}}
+  if(n<4){if(s.rank)return rankedNext(s,ms);const o=[...ids].sort(pr);return{a:[o[0]],b:[o[1]]}}
   if(n>=6&&L>=6){const lc=ms.map((m,k)=>m.kind==='clasico'?k:-1).filter(k=>k>=0).pop(),since=lc==null?L:L-1-lc;
     if(since>=6&&Math.random()<1/3){const top=[...ids].sort((x,y)=>(C.R[y]??BASE)-(C.R[x]??BASE)).slice(0,4);if(top.every(i=>info[i].streak<2))return clasicoCur(top)}}
+  if(s.rank)return rankedNext(s,ms);
   let pick;
   if(!L)pick=[...ids].sort(pr).slice(0,4);
   else{const lastIds=[...ms[L-1].a,...ms[L-1].b],sit=ids.filter(i=>!lastIds.includes(i)).sort(pr),
@@ -372,6 +412,7 @@ function vSession(){const s=activeSession();
   return`<div class="row between"><h2>Вечер</h2><button class="mini" data-act="editRoster">+ Игрок</button></div>
   <p class="muted" style="margin-top:0">${fmtDate(s.ts)} · хост: ${esc(s.host||'—')} · игроков: ${s.ids.length} · сыграно: ${ms.length}</p>
   <div class="seg"><button class="${s.manual?'':'on'}" data-act="smode" data-m="auto">Авто-подбор</button><button class="${s.manual?'on':''}" data-act="smode" data-m="manual">Свои составы</button>${qm(s.manual?'Выбирайте игроков в списках сами. После игры состав остаётся — удобно для реванша.':'Программа ставит в игру тех, кто дольше ждёт, меняет минимум троих и не даёт играть больше 2 игр подряд. Иногда выпадает Эль Класико.')}</div>
+  <div class="chips" style="margin-top:-4px"><button class="chip ${s.rank?'on':''}" data-act="srank">Ротация по рангу${s.rank?' · вкл':''}</button></div>
 
   ${thBox}${s.ids.length<2?'<div class="card">Нужно минимум 2 игрока — нажмите «+ Игрок».</div>':editorHTML('s',s,edTitle)}
   <div class="tw"><div>${nextBox}</div><div>${tableHTML(ctxTable('s',s.id,s.ids).sort((x,y)=>y.d-x.d),'Таблица вечера')}${gamesList(ms,true)}</div></div>
@@ -543,7 +584,8 @@ const A={
     if(new Set(all).size!==all.length)return err('err_'+own,'Один игрок указан дважды');
     let g=null;if(o.pg&&c.g){g={};for(const i of all){const v=c.g[i];if(v!==undefined&&v!==''){const n=parseInt(v);if(isNaN(n)||n<0)return err('err_'+own,'Проверьте голы игроков');g[i]=n}}
       const sum=t=>t.reduce((x,i)=>x+(g[i]||0),0);if(sum(c.a)>sa||sum(c.b)>sb)return err('err_'+own,'У игроков голов больше, чем счёт команды');if(!Object.keys(g).length)g=null}
-    const m={id:uid(),ts:Date.now(),ctx:{t:own,id:o.id},a:[...c.a],b:[...c.b],sa,sb,host:o.host||''};if(g)m.g=g;if(c.kind)m.kind=c.kind;m.mg=1;
+    e.disabled=true;
+    const m={id:c.bm?'tm_'+o.id+'_'+c.bm[0]+'_'+c.bm[1]:uid(),ts:Date.now(),ctx:{t:own,id:o.id},a:[...c.a],b:[...c.b],sa,sb,host:o.host||''};if(g)m.g=g;if(c.kind)m.kind=c.kind;if(c.bm)m.bm=[...c.bm];m.mg=1;
     if(c.kind==='throne'){const th=throneState(o,ctxMatches(own,o.id)),T=o.throne,ca=m.a.includes(T.champs[0]),won=ca?sa>sb:sb>sa,ch=ca?m.b:m.a;
       if(!won){m.bonus={};ch.forEach(i=>m.bonus[i]=th.bank)}else if(th.step===2){m.bonus={};T.champs.forEach(i=>m.bonus[i]=30)}}
     S.matches.push(m);
@@ -596,6 +638,7 @@ const A={
   rmode:e=>{RMODE=e.dataset.m;render()},
   pmode:e=>{PMODE=e.dataset.m;refresh()},
   smode:e=>{const s=activeSession();s.manual=e.dataset.m==='manual';if(!s.manual)s.cur=null;save();render()},
+  srank:()=>{const s=activeSession();s.rank=!s.rank;s.next=null;s.nextFor=null;save();render()},
   togpg:e=>{const o=getOwner(e.dataset.own);o.pg=!o.pg;save();render()},
   fmt:e=>{const o=getOwner(e.dataset.own),c=o.cur;if(c.a.length===2){c.a=[c.a[0]];c.b=[c.b[0]]}else{const on=new Set([...c.a,...c.b]),r=o.ids.filter(i=>!on.has(i));if(r.length<2)return;c.a.push(r[0]);c.b.push(r[1])}c.g={};save();render()},
   pullNow:()=>{if(ONLINE)pull(true);else render()},

@@ -91,6 +91,10 @@ td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight
 .rankrot{flex:none;border-radius:999px;background:#FFFFFF;color:var(--tx);border:1px solid var(--line);font:700 11px/1.25 Manrope,sans-serif;min-height:36px;padding:8px 11px;cursor:pointer;white-space:nowrap}
 .rankrot.on{color:var(--acc);border-color:var(--acc)}
 .rankrot .rdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+.rmedal{display:flex;align-items:center;justify-content:center}
+.lead .rmedal{flex:none;width:38px}
+.lead .rmedal svg{flex:none;width:32px;height:32px}
+.list .li>b{width:52px;text-align:right;flex:none}
 .rmedal{flex:none;width:25px;text-align:center;font-size:19px}.rmedal svg{display:block}.rmedal.gold{color:#D5A53D}.rmedal.silver{color:#A4A9AF}.rmedal.bronze{color:#B9774F}
 .sb{background:var(--ink);border-radius:24px;padding:14px;color:#fff;margin:8px 0}
 .sbh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}.sbh .blue{color:#8FA7BF}.sbh .red{color:#E7836F}
@@ -645,7 +649,8 @@ const A={
   rmode:e=>{RMODE=e.dataset.m;render()},
   pmode:e=>{PMODE=e.dataset.m;refresh()},
   smode:e=>{const s=activeSession();s.manual=e.dataset.m==='manual';if(!s.manual)s.cur=null;save();render()},
-  srank:()=>{const s=activeSession();s.rank=!s.rank;s.next=null;s.nextFor=null;save();render()},
+  srank:()=>{const s=activeSession(),on=!s.rank;openModal(()=>`<h2>${on?'Включить':'Выключить'} ротацию по дивизиону?</h2><p class="hint">Вы уверены? Текущая игра не изменится, а состав следующей будет пересобран ${on?'с учётом дивизионов':'по обычной ротации'}.</p><button class="btn" data-act="srankApply">${on?'Да, включить':'Да, выключить'}</button><button class="btn ghost" data-act="closeModal">Отмена</button>`)},
+  srankApply:()=>{const s=activeSession();s.rank=!s.rank;s.next=null;s.nextFor=null;save();closeModal()},
   togpg:e=>{const o=getOwner(e.dataset.own);o.pg=!o.pg;save();render()},
   fmt:e=>{const o=getOwner(e.dataset.own),c=o.cur;if(c.a.length===2){c.a=[c.a[0]];c.b=[c.b[0]]}else{const on=new Set([...c.a,...c.b]),r=o.ids.filter(i=>!on.has(i));if(r.length<2)return;c.a.push(r[0]);c.b.push(r[1])}c.g={};save();render()},
   pullNow:()=>{if(ONLINE)pull(true);else render()},

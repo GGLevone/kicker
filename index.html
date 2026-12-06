@@ -257,7 +257,7 @@ const roleOf=i=>{const p=P(i)||{};if(p.pos&&p.pos!=='any')return p.pos;const s=C
 const leanConf=t=>{const p0=(P(t[0])||{}).pos,p1=(P(t[1])||{}).pos;if(p0&&p0!=='any'&&p1&&p1!=='any')return 0;const a=roleOf(t[0]),b=roleOf(t[1]);return a&&a===b?1:0};
 const prefConf=t=>{const a=(P(t[0])||{}).pos,b=(P(t[1])||{}).pos;return a&&a!=='any'&&a===b?1:0};
 function rankInfo(ids,R,st){
-  const out={},l=ids.filter(id=>(st[id]||{}).g>=5).sort((x,y)=>(R[y]??BASE)-(R[x]??BASE)),n=l.length,g=Math.ceil(n/4),b=Math.ceil(n/4),silver=[];
+  const out={},l=ids.filter(id=>(st[id]||{}).g>=3).sort((x,y)=>(R[y]??BASE)-(R[x]??BASE)),n=l.length,g=Math.ceil(n/4),b=Math.ceil(n/4),silver=[];
   ids.forEach(id=>out[id]={div:0,half:'mid',eligible:false});
   l.forEach((id,i)=>{const div=i<g?2:i>=n-b?0:1;out[id]={div,half:'mid',eligible:true};if(div===1)silver.push(id)});
   silver.forEach((id,i)=>{out[id].half=silver.length%2&&i===Math.floor(silver.length/2)?'mid':i<silver.length/2?'upper':'lower'});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Шашлычная №15</title>
+<title>Шашлычная №16</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
 <script>window.__H=location.hash;</script>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -26,6 +26,7 @@ h2{font:600 30px/1.1 var(--num);text-transform:uppercase;letter-spacing:.4px;mar
 .card{background:var(--card);border-radius:22px;padding:16px;margin:10px 0}
 .row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.grow{flex:1;min-width:0}
 .muted{color:var(--mu)}small{display:block;color:var(--mu);font-size:12px;margin-top:1px;font-weight:400}
+.soulmate{border:1px solid var(--line);border-radius:15px;padding:10px 11px;margin:9px 0}.soulmate label{display:block;color:var(--mu);font-size:11px;font-weight:700;margin-bottom:5px}.soulmate select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--card);color:var(--tx);font:600 13px Manrope;min-height:40px}
 .hint{color:var(--mu);font-size:13px}
 .list{padding:4px 16px}.list .li{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600}
 .list .li:last-child{border:0}.list .li b{font:600 20px var(--num);font-variant-numeric:tabular-nums}
@@ -126,7 +127,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </style>
 </head>
 <body>
-<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№15</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button> </header>
+<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№16</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button> </header>
 <main id="app"></main>
 <nav>
 <button data-act="tab" data-tab="rating" aria-label="Рейтинг"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/></svg><span>Рейтинг</span></button>
@@ -136,7 +137,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </nav>
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
 <script>
-const APP_VERSION='1.5',APP_MARK='№'+APP_VERSION.replace(/\./g,'');
+const APP_VERSION='1.6',APP_MARK='№'+APP_VERSION.replace(/\./g,'');
 document.title='Шашлычная '+APP_MARK;document.getElementById('appver').textContent=APP_MARK;
 /* ===== НАСТРОЙКА: вставьте сюда URL веб-приложения Apps Script (…/exec) ===== */
 const API='https://script.google.com/macros/s/AKfycbxw5GK0VT6rD2zbqMB_E0jFR7zOr_h9nkyTQGr79sCbctTkyXt2RQpcYwAn6CbiaOcHRw/exec';
@@ -401,16 +402,17 @@ function gamesList(ms,undo){if(!ms.length)return'';const l=[...ms].reverse();
 function vRating(){
   const Rm=RD(RMODE),Sm=SD(RMODE),rm=rankInfo(S.players.map(p=>p.id),Rm,Sm);
   const medal=id=>{const d=rm[id]?rm[id].div:0,c=d===2?'gold':d===1?'silver':'bronze',t=d===2?'Золото':d===1?'Серебро':'Бронза';return`<span class="rmedal ${c}" title="${t}"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7 2h4l1 8H8z" fill="#4F6D8A"/><path d="M13 2h4l-1 8h-4z" fill="#D9533F"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/></svg></span>`};
-  const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
+  const all=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]}));
+  const eligible=all.filter(x=>x.s.g>=3).sort((x,y)=>y.r-x.r),fresh=all.filter(x=>x.s.g<3).sort((x,y)=>nm(x.p.id).localeCompare(nm(y.p.id))),list=[...eligible,...fresh],shown=eligible.length?list.slice(1):list;
   if(!S.players.length)return empty('Пока нет игроков',ONLINE?'Добавьте их во вкладке «Игроки».':'Добавьте их во вкладке «Игроки» или загрузите демо в настройках.');
-  return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Дополнительно +2 за каждую игру и −10 за каждую полную неделю без игр в этой дисциплине. Серым — меньше 3 игр (калибровка).')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
+  return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Дополнительно +2 за каждую игру и −10 за каждую полную неделю без игр в этой дисциплине. Серым — меньше 3 игр: число скрыто, игрок находится внизу списка.')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
   <div class="seg"><button class="${RMODE==='2'?'on':''}" data-act="rmode" data-m="2">2 на 2</button><button class="${RMODE==='1'?'on':''}" data-act="rmode" data-m="1">1 на 1</button></div>
   ${list.length?'':'<p class="hint">В этой дисциплине ещё нет игр.</p>'}
-  ${list.length?(()=>{const x=list[0],w=x.s.g?Math.round(100*x.s.w/x.s.g):0;return`<div class="lead" data-act="profile" data-id="${x.p.id}"><div class="grow"><div style="font-size:12px;color:#9D9C98;font-weight:600">ЛИДЕР</div><div class="nm">${esc(nm(x.p.id))}</div><div class="lrt">${Math.round(x.r)}</div></div>${medal(x.p.id)}
+  ${eligible.length?(()=>{const x=eligible[0],w=x.s.g?Math.round(100*x.s.w/x.s.g):0;return`<div class="lead" data-act="profile" data-id="${x.p.id}"><div class="grow"><div style="font-size:12px;color:#9D9C98;font-weight:600">ЛИДЕР</div><div class="nm">${esc(nm(x.p.id))}</div><div class="lrt">${Math.round(x.r)}</div></div>${medal(x.p.id)}
     <div class="ring" style="background:conic-gradient(#D9533F ${w*3.6}deg,#3A3C3F 0)"><div style="width:46px;height:46px;border-radius:50%;background:#1E1F21;display:grid;place-items:center">${w}%</div></div></div>`})():''}
-  ${list.length>1?`<div class="card list">${list.slice(1).map((x,k)=>{const i=k+1;return`<div class="li" data-act="profile" data-id="${x.p.id}">
-   <span class="rank ${i===1?'top0':''}">${String(i+1).padStart(2,'0')}</span><span class="grow">${esc(nm(x.p.id))}${gtag(x.p.id)}${TGU()&&x.p.tg===TGU().id?' <span class="tag">вы</span>':''}<small>${x.s.g} игр · ${pct(x.s.w,x.s.g)} побед</small></span>${medal(x.p.id)}
-   <b class="${x.s.g<3?'muted':''}">${Math.round(x.r)}</b></div>`}).join('')}</div>`:''}
+  ${shown.length?`<div class="card list">${shown.map((x,k)=>{const i=k+(eligible.length?2:1);return`<div class="li" data-act="profile" data-id="${x.p.id}">
+   <span class="rank ${i===2?'top0':''}">${String(i).padStart(2,'0')}</span><span class="grow">${esc(nm(x.p.id))}${gtag(x.p.id)}${TGU()&&x.p.tg===TGU().id?' <span class="tag">вы</span>':''}<small>${x.s.g} игр · ${pct(x.s.w,x.s.g)} побед</small></span>${medal(x.p.id)}
+   ${x.s.g<3?'<b class="dash muted">—</b>':`<b>${Math.round(x.r)}</b>`}</div>`}).join('')}</div>`:''}
 `}
 
 function activeSession(){return S.sessions.find(s=>s.open)}
@@ -486,14 +488,14 @@ function vPlayers(){const l=[...S.players].sort((a,b)=>(a.guest-b.guest)||a.name
 
 function vMore(){const json=JSON.stringify(S,(k,v)=>k[0]==='_'?undefined:v);
   const u=TGU(),me=meP();
-  return`<h2>Данные</h2><div class="card"><h3>${ONLINE?'Общая база':'Локальный режим'}</h3><p class="hint">${ONLINE?'Все данные хранятся в общей Google-таблице: любой хост вносит результаты, остальные видят их сразу (обновление каждые 15 секунд или кнопкой обновления вверху).':'API не подключён — данные хранятся только на этом устройстве.'}</p>
+  return`<h2>Данные</h2><div class="card"><h3>${ONLINE?'Общая база':'Локальный режим'}</h3><p class="hint">${ONLINE?'Все данные хранятся в общей Google-таблице: любой хост вносит результаты, остальные видят их сразу (обновление каждые 3 секунды или кнопкой обновления вверху).':'API не подключён — данные хранятся только на этом устройстве.'}</p>
   <p class="muted">${u?`Ваш Telegram ID: <b>${u.id}</b>${ADMIN&&String(u.id)===ADMIN?' · <span class="tag">владелец</span>':''}<br>`:''}${u?`Вы вошли как ${esc(u.first_name||'')}${me?' · профиль: '+esc(me.name):' · откройте свой профиль в рейтинге и нажмите «Это я»'}`:'Открыто не из Telegram'}</p></div>
   <div class="card"><h3>Резервная копия</h3><textarea rows="4" readonly id="exp">${esc(json)}</textarea><button class="btn ghost" data-act="copyExp">Скопировать</button></div>
   ${ONLINE?'':`<div class="card"><h3>Загрузить копию</h3><textarea rows="4" id="imp" placeholder="Вставьте сюда текст копии"></textarea><div class="err" id="err_imp"></div><button class="btn ghost" data-act="import">Загрузить</button></div>
   <div class="card"><h3>Попробовать на примере</h3><p class="hint">Добавит 7 игроков и 30 случайных игр, чтобы посмотреть рейтинг и профили.</p><button class="btn ghost" data-act="demo">Загрузить демо</button>
   <button class="btn danger" data-act="reset">${CONFIRM==='reset'?'Точно удалить всё? Нажмите ещё раз':'Удалить все данные'}</button></div>`}`}
 
-function profileHTML(id){const p=P(id),D=PMODE,s=SD(D)[id],l=D==='2'?lean(s,p.pos):null,solo=D==='1';
+function profileHTML(id){const p=P(id),D=PMODE,s=SD(D)[id],solo=D==='1';
   const parts=Object.entries(s.part).map(([pid,x])=>({pid,...x}));
   const bp=parts.filter(x=>x.g>=2).sort((a,b)=>b.w/b.g-a.w/a.g||b.g-a.g)[0],fp=[...parts].sort((a,b)=>b.g-a.g)[0];
   const ms=S.matches.filter(m=>(m.a.length===1)===solo&&(m.a.includes(id)||m.b.includes(id))).sort((a,b)=>b.ts-a.ts).slice(0,6);
@@ -502,21 +504,18 @@ function profileHTML(id){const p=P(id),D=PMODE,s=SD(D)[id],l=D==='2'?lean(s,p.po
   return`<div class="row between"><h2 style="margin:0">${esc(nm(id))}</h2>${canEdit(p)?`<button class="mini" data-act="editPlayer" data-id="${id}">${ic('pencil',16)}</button>`:''}</div>
   ${(()=>{const u=TGU();if(!u)return'';if(p.tg===u.id)return'<p><span class="tag">это ваш профиль</span> <button class="mini" data-act="unme" data-id="'+id+'">отвязать</button></p>';if(!p.tg&&!meP())return'<button class="mini" data-act="itsme" data-id="'+id+'">Это я</button>';return''})()}
   <p class="muted">Любимая позиция: ${POS[p.pos||'any']}${p.guest?'<span class="tag">гость</span>':''}${p.note?'<br>'+esc(p.note):''}</p>
-  ${p.soulmate?`<p class="muted">Соулмейт: <b>${esc(nm(p.soulmate))}</b>${P(p.soulmate)&&P(p.soulmate).soulmate===id?' · взаимно':''}</p>`:''}
+  <div class="soulmate"><label>Соулмейт</label><select data-chg="soulmate" data-id="${id}" ${canEdit(p)?'':'disabled'}><option value="">Никто</option>${S.players.filter(x=>x.id!==id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${p.soulmate===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
   <div class="seg"><button class="${!solo?'on':''}" data-act="pmode" data-m="2" data-id="${id}">2 на 2</button><button class="${solo?'on':''}" data-act="pmode" data-m="1" data-id="${id}">1 на 1</button></div>
   ${s.g?'':'<p class="hint">В этой дисциплине ещё нет игр.</p>'}
   <div class="grid"><div class="stat"><b>${Math.round(RD(D)[id])}</b><span>рейтинг</span></div><div class="stat"><b>${s.g}</b><span>игр</span></div><div class="stat"><b>${pct(s.w,s.g)}</b><span>побед</span></div>
-  <div class="stat"><b>${s.w}/${s.l}</b><span>В / П</span></div>${solo?`<div class="stat"><b>${s.gf}:${s.ga}</b><span>голы за / против</span></div><div class="stat"><b>${s.g?(s.gf/s.g).toFixed(1):'—'}</b><span>забито за игру</span></div>`:`<div class="stat"><b>${pct(s.aw,s.ag)}</b><span>атака (${s.ag})</span></div><div class="stat"><b>${pct(s.dw,s.dg)}</b><span>защита (${s.dg})</span></div>`}</div>
+  <div class="stat"><b>${s.w}/${s.l}</b><span>В / П</span></div>${solo?`<div class="stat"><b>${s.gf}:${s.ga}</b><span>голы за / против</span></div><div class="stat"><b>${s.g?(s.gf/s.g).toFixed(1):'—'}</b><span>забито за игру</span></div>`:''}</div>
   ${!solo&&s.pgn?`<div class="grid"><div class="stat"><b>${s.pg}</b><span>голов (${s.pgn} игр)</span></div><div class="stat"><b>${(s.pg/s.pgn).toFixed(1)}</b><span>в среднем за игру</span></div><div class="stat"><b>${s.pbest}</b><span>рекорд за игру</span></div></div>`:''}
   ${spark}
-  ${solo?'':`<p style="font-weight:600">${l?l.t:'Склонность появится после пары игр в каждой позиции'}</p>`}
-  <p class="muted">Серия: ${s.streak>0?s.streak+' побед подряд':s.streak<0?Math.abs(s.streak)+' пораж. подряд':'—'} · рекорд: ${s.best}<br>
-  ${!solo&&bp?`Лучший напарник: <b>${esc(nm(bp.pid))}</b> (${bp.w} из ${bp.g})<br>`:''}${!solo&&fp?`Чаще всего играет с: ${esc(nm(fp.pid))} (${fp.g})`:''}</p>
+  <p class="muted">${!solo&&bp?`Лучший напарник: <b>${esc(nm(bp.pid))}</b> (${bp.w} из ${bp.g})<br>`:''}${!solo&&fp?`Чаще всего играет с: ${esc(nm(fp.pid))} (${fp.g})`:''}</p>
   ${ms.length?`<h3>Последние игры</h3>${ms.map(m=>`<div class="game">${gameLine(m)}</div>`).join('')}`:''}
   <button class="btn ghost" data-act="closeModal">Закрыть</button>`}
 function editHTML(id){const p=P(id),used=S.matches.some(m=>m.a.includes(id)||m.b.includes(id));
   return`<h2>Редактировать</h2><label>Имя<input id="ep_name" value="${esc(p.name)}"></label><label>Пара слов о себе<input id="ep_note" value="${esc(p.note)}" placeholder="например: левша, кручу"></label>
-  <label>Соулмейт<select id="ep_soulmate"><option value="">Никто</option>${S.players.filter(x=>x.id!==id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${p.soulmate===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><p class="hint">Односторонний выбор: +5, взаимный: +15 при разбиении команд. После совместной игры бонус отключается на 2 игры.</p>
   <label>Любимая позиция<select id="ep_pos">${Object.entries(POS).map(([k,v])=>`<option value="${k}" ${p.pos===k?'selected':''}>${v}</option>`).join('')}</select></label>
   <label class="tog"><input type="checkbox" id="ep_g" ${p.guest?'checked':''}> Гость (снимите, чтобы сделать постоянным игроком)</label>
   <button class="btn" data-act="savePlayer" data-id="${id}">Сохранить</button>
@@ -690,6 +689,7 @@ const A={
   reset:()=>{if(CONFIRM!=='reset'){CONFIRM='reset';return render()}S=blank();CONFIRM=null;save();render()}
 };
 const CH={
+  soulmate:e=>{const p=P(e.dataset.id);if(p){p.soulmate=e.value||undefined;save();refresh()}},
   showg:e=>{SHOWG=e.checked;render()},
   setto:e=>{const o=getOwner(e.dataset.own);o.to=+e.value;save()},
   setpos:e=>{const o=getOwner(e.dataset.own),c=o.cur,k=e.dataset.k,j=+e.dataset.j,nv=e.value,old=c[k][j];

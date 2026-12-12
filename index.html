@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Шашлычная №12</title>
+<title>Шашлычная №15</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
 <script>window.__H=location.hash;</script>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -126,7 +126,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </style>
 </head>
 <body>
-<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№12</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button> </header>
+<header><span class="wm"><b>ШАШЛЫЧНАЯ</b><i id="appver">№15</i></span><span class="muted grow" id="sub"></span><span class="muted" id="sync" style="font-size:12px"></span><button class="ib" data-act="pullNow" aria-label="Обновить" id="bref"></button> </header>
 <main id="app"></main>
 <nav>
 <button data-act="tab" data-tab="rating" aria-label="Рейтинг"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/></svg><span>Рейтинг</span></button>
@@ -136,12 +136,12 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-s
 </nav>
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
 <script>
-const APP_VERSION='1.2',APP_MARK='№'+APP_VERSION.replace(/\./g,'');
+const APP_VERSION='1.5',APP_MARK='№'+APP_VERSION.replace(/\./g,'');
 document.title='Шашлычная '+APP_MARK;document.getElementById('appver').textContent=APP_MARK;
 /* ===== НАСТРОЙКА: вставьте сюда URL веб-приложения Apps Script (…/exec) ===== */
 const API='https://script.google.com/macros/s/AKfycbxw5GK0VT6rD2zbqMB_E0jFR7zOr_h9nkyTQGr79sCbctTkyXt2RQpcYwAn6CbiaOcHRw/exec';
 /* ========================================================================== */
-const ONLINE=!!API,LS='kicker_tg_cache',K=32,BASE=1000,COLLS=['players','matches','sessions','tours'];
+const ONLINE=!!API,LS='kicker_tg_cache',K=32,BASE=1000,ACT_GAME=2,ACT_DECAY=10,ACT_WEEK=7*864e5,COLLS=['players','matches','sessions','tours'];
 const blank=()=>({players:[],matches:[],sessions:[],tours:[]});
 const strip=o=>JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v);
 function load(){try{const t=localStorage.getItem(LS);if(t)return Object.assign(blank(),JSON.parse(t))}catch(e){}return blank()}
@@ -150,18 +150,20 @@ let ADMIN='',LOADED=!ONLINE,SNAP={},Q=[],FT=null,FLUSHING=false,SYNC='',NEEDREND
 function snapAll(){SNAP={};COLLS.forEach(c=>{SNAP[c]={};S[c].forEach(o=>SNAP[c][o.id]=strip(o))})}
 function save(){cacheLocal();if(!ONLINE)return;
   COLLS.forEach(c=>{const seen={};SNAP[c]=SNAP[c]||{};
-    S[c].forEach(o=>{const j=strip(o),baseRev=c==='tours'?+(JSON.parse(SNAP[c][o.id]||'{}').rev||0):0;seen[o.id]=1;if(SNAP[c][o.id]!==j){SNAP[c][o.id]=j;Q=Q.filter(q=>!(q.op==='put'&&q.c===c&&q.id===o.id));const op={op:'put',c,id:o.id,obj:JSON.parse(j)};if(c==='tours')op.baseRev=baseRev;Q.push(op)}});
-    Object.keys(SNAP[c]).forEach(id=>{if(!seen[id]){const old=JSON.parse(SNAP[c][id]||'{}'),baseRev=c==='tours'?+(old.rev||0):0;delete SNAP[c][id];Q=Q.filter(q=>!(q.c===c&&q.id===id));const op={op:'del',c,id};if(c==='tours')op.baseRev=baseRev;if(c==='matches'&&old.ctx)op.ctx=old.ctx;Q.push(op)}})});
+    S[c].forEach(o=>{const j=strip(o),baseRev=(c==='tours'||c==='sessions')?+(JSON.parse(SNAP[c][o.id]||'{}').rev||0):0;seen[o.id]=1;if(SNAP[c][o.id]!==j){SNAP[c][o.id]=j;Q=Q.filter(q=>!(q.op==='put'&&q.c===c&&q.id===o.id));const op={op:'put',c,id:o.id,obj:JSON.parse(j)};if(c==='tours'||c==='sessions')op.baseRev=baseRev;Q.push(op)}});
+    Object.keys(SNAP[c]).forEach(id=>{if(!seen[id]){const old=JSON.parse(SNAP[c][id]||'{}'),baseRev=(c==='tours'||c==='sessions')?+(old.rev||0):0;delete SNAP[c][id];Q=Q.filter(q=>!(q.c===c&&q.id===id));const op={op:'del',c,id};if(c==='tours'||c==='sessions')op.baseRev=baseRev;if(c==='matches'&&old.ctx)op.ctx=old.ctx;if(c==='matches'&&old.gid)op.gid=old.gid;if(c==='matches'&&old.bm)op.bm=old.bm;Q.push(op)}})});
   if(Q.length){setSync('wait');clearTimeout(FT);FT=setTimeout(flush,400)}}
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,initData:INITF()})});return r.json()}
-async function flush(){if(FLUSHING||!Q.length)return;FLUSHING=true;const ops=Q.slice();let retry=false,tourId='';
-  try{const j=await api({action:'sync',ops});if(!j.ok){tourId=j.id||'';throw new Error(j.error)}Q=Q.filter(q=>!ops.includes(q));
-    Object.entries(j.revs||{}).forEach(([id,rev])=>{const t=S.tours.find(x=>x.id===id);if(t){t.rev=rev;SNAP.tours[id]=strip(t)}Q.forEach(q=>{if(q.c==='tours'&&q.id===id){q.baseRev=rev;if(q.obj)q.obj.rev=rev}})});cacheLocal();setSync(Q.length?'wait':'ok')}
+async function flush(){if(FLUSHING||!Q.length)return;FLUSHING=true;const ops=Q.slice();let retry=false,tourId='',entityC='tours';
+  try{const j=await api({action:'sync',ops});if(!j.ok){tourId=j.id||'';entityC=j.parent||'tours';throw new Error(j.error)}Q=Q.filter(q=>!ops.includes(q));
+    Object.entries(j.revs||{}).forEach(([id,rev])=>{const t=S.tours.find(x=>x.id===id);if(t){t.rev=rev;SNAP.tours[id]=strip(t)}Q.forEach(q=>{if(q.c==='tours'&&q.id===id){q.baseRev=rev;if(q.obj)q.obj.rev=rev}})});
+    Object.entries(j.sessionRevs||{}).forEach(([id,rev])=>{const s=S.sessions.find(x=>x.id===id);if(s){s.rev=rev;SNAP.sessions[id]=strip(s)}Q.forEach(q=>{if(q.c==='sessions'&&q.id===id){q.baseRev=rev;if(q.obj)q.obj.rev=rev}})});cacheLocal();setSync(Q.length?'wait':'ok')}
   catch(e){
     if(e.message==='duplicate'||e.message==='conflict'){
-      const ids=new Set(S.matches.filter(m=>m.ctx&&m.ctx.t==='t'&&m.ctx.id===tourId).map(m=>m.id));
-      Q=Q.filter(q=>!(q.c==='tours'&&q.id===tourId)&&!(q.c==='matches'&&(ids.has(q.id)||(q.obj&&q.obj.ctx&&q.obj.ctx.t==='t'&&q.obj.ctx.id===tourId)||(q.ctx&&q.ctx.t==='t'&&q.ctx.id===tourId)||String(q.id).startsWith('tm_'+tourId+'_'))));
-      const ok=await pull(true,true);if(ok)flash(e.message==='duplicate'?'Этот результат уже внесён. Сетка обновлена.':'Турнир изменился на другом устройстве. Актуальная сетка загружена.');else setTimeout(()=>pull(true,true),5000)
+      const typ=entityC==='sessions'?'s':'t',prefix=entityC==='sessions'?'sm_':'tm_';
+      const ids=new Set(S.matches.filter(m=>m.ctx&&m.ctx.t===typ&&m.ctx.id===tourId).map(m=>m.id));
+      Q=Q.filter(q=>!(q.c===entityC&&q.id===tourId)&&!(q.c==='matches'&&(ids.has(q.id)||(q.obj&&q.obj.ctx&&q.obj.ctx.t===typ&&q.obj.ctx.id===tourId)||(q.ctx&&q.ctx.t===typ&&q.ctx.id===tourId)||String(q.id).startsWith(prefix+tourId+'_'))));
+      const ok=await pull(true,true);if(ok)flash(e.message==='duplicate'?'Этот результат уже внесён. Данные обновлены.':(entityC==='sessions'?'Вечер':'Турнир')+' изменился на другом устройстве. Актуальные данные загружены.');else setTimeout(()=>pull(true,true),5000)
     }else{const a=e.message==='auth';setSync(a?'auth':'err');retry=!a}
   }
   finally{FLUSHING=false;if(retry)setTimeout(flush,5000);else if(Q.length)flush()}}
@@ -201,23 +203,26 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 
 /* ---------- расчёт рейтинга и статистики ---------- */
 function calc(){
-  const RR={'1':{},'2':{}},SS={'1':{},'2':{}};let R,st;
+  const RR={'1':{},'2':{}},SS={'1':{},'2':{}},last={'1':{},'2':{}},now=Date.now();let R,st;
   const get=id=>st[id]||(st[id]={g:0,w:0,l:0,ag:0,aw:0,dg:0,dw:0,gf:0,ga:0,streak:0,best:0,part:{},hist:[],pg:0,pgn:0,pbest:0});
   for(const k of['1','2']){R=RR[k];st=SS[k];S.players.forEach(p=>{R[p.id]=BASE;get(p.id)})}
   const ms=[...S.matches].sort((x,y)=>x.ts-y.ts);
   for(const m of ms){const k=m.a.length===1?'1':'2';R=RR[k];st=SS[k];
     [...m.a,...m.b].forEach(id=>{if(R[id]==null)R[id]=BASE});
+    decay(k,m.ts);
     const ea=ex(avg(m.a.map(i=>R[i])),avg(m.b.map(i=>R[i])));
     const top=Math.max(m.sa,m.sb),mg=Math.abs(m.sa-m.sb),mult=m.mg?1+0.5*Math.max(0,mg-1)/Math.max(1,top-1):1;
     const d=K*mult*((m.sa>m.sb?1:0)-ea);m._d=d;m._ea=ea;
     side(m.a,m.sa,m.sb,d,m);side(m.b,m.sb,m.sa,-d,m);
     if(m.bonus)Object.entries(m.bonus).forEach(([i,v])=>{if(R[i]!=null){R[i]+=v;const h=get(i).hist;if(h.length)h[h.length-1]=Math.round(R[i])}});
   }
-  function side(team,f,a,d,m){const won=f>a;team.forEach((id,i)=>{R[id]+=d;const s=get(id);s.g++;if(m.g&&m.g[id]!=null){const v=+m.g[id];s.pg+=v;s.pgn++;s.pbest=Math.max(s.pbest,v)}won?s.w++:s.l++;s.gf+=f;s.ga+=a;
+  decay('1',now);decay('2',now);
+  function side(team,f,a,d,m){const won=f>a;team.forEach((id,i)=>{R[id]+=d+ACT_GAME;last[m.a.length===1?'1':'2'][id]=m.ts;const s=get(id);s.g++;if(m.g&&m.g[id]!=null){const v=+m.g[id];s.pg+=v;s.pgn++;s.pbest=Math.max(s.pbest,v)}won?s.w++:s.l++;s.gf+=f;s.ga+=a;
     s.streak=won?(s.streak>0?s.streak+1:1):(s.streak<0?s.streak-1:-1);s.best=Math.max(s.best,s.streak);
     if(team.length===2){if(i===0){s.ag++;if(won)s.aw++}else{s.dg++;if(won)s.dw++}
       const pp=s.part[team[1-i]]||(s.part[team[1-i]]={g:0,w:0});pp.g++;if(won)pp.w++}
     s.hist.push(Math.round(R[id]))})}
+  function decay(k,ts){const map=last[k],R=RR[k];S.players.forEach(p=>{const t=map[p.id];if(t&&ts-t>=ACT_WEEK){const weeks=Math.floor((ts-t)/ACT_WEEK);R[p.id]-=ACT_DECAY*weeks;map[p.id]=t+weeks*ACT_WEEK;const h=(SS[k][p.id]||{}).hist||[];if(h.length)h[h.length-1]=Math.round(R[p.id])}})}
   return{R:RR['2'],st:SS['2'],R1:RR['1'],st1:SS['1']};
 }
 const UNDO_MS=15*60*1000;let CT=null;function askConfirm(k){CONFIRM=k;render();clearTimeout(CT);CT=setTimeout(()=>{if(CONFIRM===k){CONFIRM=null;render()}},4000)}
@@ -234,7 +239,13 @@ function posScore(id,role){const p=P(id)||{},s=C.st[id]||{};let v=0;if(p.pos===r
   const a=s.ag>=3?s.aw/s.ag:.5,d=s.dg>=3?s.dw/s.dg:.5;return v+(role==='atk'?a-d:d-a)}
 function posAssign(t){if(t.length<2)return t;const[x,y]=t;return posScore(x,'atk')+posScore(y,'def')>=posScore(y,'atk')+posScore(x,'def')?[x,y]:[y,x]}
 const sameSet=(x,y)=>x.length===y.length&&x.every(i=>y.includes(i));
-function pickNext(ids,ms,div){
+function soulBonus(t,ms){
+  if(t.length!==2)return 0;const[x,y]=t,a=P(x),b=P(y);if(!a||!b)return 0;
+  const one=a.soulmate===y,two=b.soulmate===x;if(!one&&!two)return 0;
+  let last=-1;ms.forEach((m,k)=>{if((m.a.includes(x)&&m.a.includes(y))||(m.b.includes(x)&&m.b.includes(y)))last=k});
+  return last>=0&&ms.length-1-last<2?0:one&&two?15:5;
+}
+function pickNext(ids,ms,div,useSoul){
   const n=ids.length;if(n<2)return null;const games={},last={};ids.forEach(i=>{games[i]=0;last[i]=-1});
   ms.forEach((m,k)=>[...m.a,...m.b].forEach(i=>{if(i in games){games[i]++;last[i]=k}}));
   const order=shuffle(ids).sort((x,y)=>games[x]-games[y]||last[x]-last[y]);
@@ -248,6 +259,7 @@ function pickNext(ids,ms,div){
     const A=ta.map(i=>f[i]),B=tb.map(i=>f[i]);
     let sc=Math.abs(avg(A.map(i=>R[i]??BASE))-avg(B.map(i=>R[i]??BASE)))+div*(together(...A)+together(...B))+repeat(A)+repeat(B)+Math.random()*5;
     if(lm&&((sameSet(lm.a,A)&&sameSet(lm.b,B))||(sameSet(lm.a,B)&&sameSet(lm.b,A))))sc+=80;
+    if(useSoul)sc-=soulBonus(A,ms)+soulBonus(B,ms);
     sc+=60*(prefConf(A)+prefConf(B))+15*(leanConf(A)+leanConf(B));
     if(sc<bs){bs=sc;best={a:A,b:B}}}
   return{a:posAssign(best.a),b:posAssign(best.b)};
@@ -278,7 +290,7 @@ function clasicoCur(top){let A=[top[0],top[3]],B=[top[1],top[2]];const A2=[top[0
   if(prefConf(A)+prefConf(B)>prefConf(A2)+prefConf(B2)){A=A2;B=B2}return{a:posAssign(A),b:posAssign(B),kind:'clasico'}}
 function orient(c,lm){if(!c||!lm)return c;const k=c.a.filter(i=>lm.a.includes(i)).length+c.b.filter(i=>lm.b.includes(i)).length,
   sw=c.a.filter(i=>lm.b.includes(i)).length+c.b.filter(i=>lm.a.includes(i)).length;if(k>sw){const t=c.a;c.a=c.b;c.b=t}return c}
-function sessNext(s,ms){return orient(sessNext0(s,ms),ms[ms.length-1])}
+function sessNext(s,ms){const c=orient(sessNext0(s,ms),ms[ms.length-1]);if(c)c.gid='g'+ms.length;return c}
 function combos(a,k,start=0,cur=[],out=[]){if(cur.length===k){out.push([...cur]);return out}for(let i=start;i<=a.length-k+cur.length;i++){cur.push(a[i]);combos(a,k,i+1,cur,out);cur.pop()}return out}
 function rankedNext(s,ms){
   const ids=s.ids,n=ids.length;if(n<2)return null;const size=n<4?2:4,info=rotInfo(s,ms);
@@ -293,7 +305,7 @@ function rankedNext(s,ms){
     let affinity=0;for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)affinity+=rankAffinity(f[i],f[j],rm);
     const sc=queue+affinity*4+Math.random()*12;if(sc<bs){bs=sc;best=f}
   }
-  return pickNext(best||first,ms,15);
+  return pickNext(best||first,ms,15,true);
 }
 function sessNext0(s,ms){const ids=s.ids,n=ids.length,L=ms.length;if(n<2)return null;const info=rotInfo(s,ms);
   const pr=(x,y)=>info[y].waited-info[x].waited||info[x].g-info[y].g||info[x].r-info[y].r;
@@ -308,7 +320,7 @@ function sessNext0(s,ms){const ids=s.ids,n=ids.length,L=ms.length;if(n<2)return 
       ok=stay.filter(i=>info[i].streak<2);
     pick=sit.slice(0,Math.min(sit.length,ok.length?(n>=9?4:3):4));
     for(const i of[...ok,...stay.filter(x=>!ok.includes(x)),...sit]){if(pick.length>=4)break;if(!pick.includes(i))pick.push(i)}}
-  return pickNext(pick,ms,15)}
+  return pickNext(pick,ms,15,true)}
 function throneState(s,ms){if(!s.throne)return null;const T=s.throne,tm=ms.filter(m=>m.kind==='throne');let step=0,end=null;
   for(const m of tm){const ca=m.a.includes(T.champs[0]),won=ca?m.sa>m.sb:m.sb>m.sa;step++;if(!won){end='fallen';break}if(step===3){end='kings';break}}
   if(!end&&T.abort)end='abort';return{step,end,bank:10*(step+1)}}
@@ -391,7 +403,7 @@ function vRating(){
   const medal=id=>{const d=rm[id]?rm[id].div:0,c=d===2?'gold':d===1?'silver':'bronze',t=d===2?'Золото':d===1?'Серебро':'Бронза';return`<span class="rmedal ${c}" title="${t}"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7 2h4l1 8H8z" fill="#4F6D8A"/><path d="M13 2h4l-1 8h-4z" fill="#D9533F"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/></svg></span>`};
   const list=S.players.filter(p=>(SHOWG||!p.guest)&&(RMODE==='2'||Sm[p.id].g)).map(p=>({p,r:Rm[p.id],s:Sm[p.id]})).sort((x,y)=>y.r-x.r);
   if(!S.players.length)return empty('Пока нет игроков',ONLINE?'Добавьте их во вкладке «Игроки».':'Добавьте их во вкладке «Игроки» или загрузите демо в настройках.');
-  return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Серым — меньше 3 игр (калибровка).')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
+  return`<div class="row between"><h2>Рейтинг${qm('Рейтинг по системе Эло: старт 1000, за победу над сильными и за разгромный счёт даётся больше. Дополнительно +2 за каждую игру и −10 за каждую полную неделю без игр в этой дисциплине. Серым — меньше 3 игр (калибровка).')}</h2><label class="tog"><input type="checkbox" data-chg="showg" ${SHOWG?'checked':''}> гости</label></div>
   <div class="seg"><button class="${RMODE==='2'?'on':''}" data-act="rmode" data-m="2">2 на 2</button><button class="${RMODE==='1'?'on':''}" data-act="rmode" data-m="1">1 на 1</button></div>
   ${list.length?'':'<p class="hint">В этой дисциплине ещё нет игр.</p>'}
   ${list.length?(()=>{const x=list[0],w=x.s.g?Math.round(100*x.s.w/x.s.g):0;return`<div class="lead" data-act="profile" data-id="${x.p.id}"><div class="grow"><div style="font-size:12px;color:#9D9C98;font-weight:600">ЛИДЕР</div><div class="nm">${esc(nm(x.p.id))}</div><div class="lrt">${Math.round(x.r)}</div></div>${medal(x.p.id)}
@@ -419,6 +431,7 @@ function vSession(){const s=activeSession();
     if(!s.next||s.nextFor!==ck(s.cur)){s.next=sessNext(s,[...ms,{a:s.cur.a,b:s.cur.b,sa:10,sb:0,kind:s.cur.kind}]);if(s.next){delete s.next.sa;delete s.next.sb}s.nextFor=ck(s.cur);save()}
     if(s.next){const tn=t=>t.map(i=>esc(nm(i))).join(' & ');nextBox=nxHTML(s.next.a,s.next.b,s.next.kind==='clasico'?'Эль Класико':'')}}
   else if(thOn&&th.step<2){const tn=t=>t.map(i=>esc(nm(i))).join(' & ');nextBox=nxHTML(s.throne.champs,s.throne.pairs[th.step+1],'трон')}
+  if(s.cur&&!s.cur.gid)s.cur.gid='g'+ms.length;if(s.next&&!s.next.gid)s.next.gid='g'+(ms.length+1);
   const thBox=thOn?`<div class="banner">${evI('crown','Защита трона · игра '+(th.step+1)+' из 3')}<b>${s.throne.champs.map(i=>esc(nm(i))).join(' & ')}</b>Банк: +${th.bank} каждому, кто свергнет чемпионов<br><button class="mini" style="margin-top:8px" data-act="throneAbort">${CONFIRM==='thr'?'Точно прервать?':'Прервать'}</button></div>`
     :throneCan(s,ms)?`<button class="btn dark" data-act="throneOpen"><span class="ev">${ic('crown',18)} Защита трона</span></button>`:'';
   const edTitle=s.cur&&s.cur.kind==='throne'?evI('crown',`Трон · игра ${th.step+1} из 3 · банк +${th.bank}`):s.cur&&s.cur.kind==='clasico'?evI('bolt','Эль Класико'):s.manual?'Игра':'Сейчас играют';
@@ -489,6 +502,7 @@ function profileHTML(id){const p=P(id),D=PMODE,s=SD(D)[id],l=D==='2'?lean(s,p.po
   return`<div class="row between"><h2 style="margin:0">${esc(nm(id))}</h2>${canEdit(p)?`<button class="mini" data-act="editPlayer" data-id="${id}">${ic('pencil',16)}</button>`:''}</div>
   ${(()=>{const u=TGU();if(!u)return'';if(p.tg===u.id)return'<p><span class="tag">это ваш профиль</span> <button class="mini" data-act="unme" data-id="'+id+'">отвязать</button></p>';if(!p.tg&&!meP())return'<button class="mini" data-act="itsme" data-id="'+id+'">Это я</button>';return''})()}
   <p class="muted">Любимая позиция: ${POS[p.pos||'any']}${p.guest?'<span class="tag">гость</span>':''}${p.note?'<br>'+esc(p.note):''}</p>
+  ${p.soulmate?`<p class="muted">Соулмейт: <b>${esc(nm(p.soulmate))}</b>${P(p.soulmate)&&P(p.soulmate).soulmate===id?' · взаимно':''}</p>`:''}
   <div class="seg"><button class="${!solo?'on':''}" data-act="pmode" data-m="2" data-id="${id}">2 на 2</button><button class="${solo?'on':''}" data-act="pmode" data-m="1" data-id="${id}">1 на 1</button></div>
   ${s.g?'':'<p class="hint">В этой дисциплине ещё нет игр.</p>'}
   <div class="grid"><div class="stat"><b>${Math.round(RD(D)[id])}</b><span>рейтинг</span></div><div class="stat"><b>${s.g}</b><span>игр</span></div><div class="stat"><b>${pct(s.w,s.g)}</b><span>побед</span></div>
@@ -502,6 +516,7 @@ function profileHTML(id){const p=P(id),D=PMODE,s=SD(D)[id],l=D==='2'?lean(s,p.po
   <button class="btn ghost" data-act="closeModal">Закрыть</button>`}
 function editHTML(id){const p=P(id),used=S.matches.some(m=>m.a.includes(id)||m.b.includes(id));
   return`<h2>Редактировать</h2><label>Имя<input id="ep_name" value="${esc(p.name)}"></label><label>Пара слов о себе<input id="ep_note" value="${esc(p.note)}" placeholder="например: левша, кручу"></label>
+  <label>Соулмейт<select id="ep_soulmate"><option value="">Никто</option>${S.players.filter(x=>x.id!==id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${p.soulmate===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><p class="hint">Односторонний выбор: +5, взаимный: +15 при разбиении команд. После совместной игры бонус отключается на 2 игры.</p>
   <label>Любимая позиция<select id="ep_pos">${Object.entries(POS).map(([k,v])=>`<option value="${k}" ${p.pos===k?'selected':''}>${v}</option>`).join('')}</select></label>
   <label class="tog"><input type="checkbox" id="ep_g" ${p.guest?'checked':''}> Гость (снимите, чтобы сделать постоянным игроком)</label>
   <button class="btn" data-act="savePlayer" data-id="${id}">Сохранить</button>
@@ -587,7 +602,7 @@ const A={
     S.sessions.push({id:uid(),ts:Date.now(),host:(FORM.host||'').trim(),ids:[...SEL],open:true,cur:null});SEL.clear();save();render()},
   editRoster:()=>{const s=activeSession();SEL=new Set(s.ids);openModal(()=>`<h2>Кто играет${qm('Отметьте, кто пришёл, или добавьте нового игрока. Тех, кто ушёл, можно снять — их игры сохранятся.')}</h2>${chipsHTML()}<button class="btn" data-act="applyRoster">Готово · ${SEL.size} игроков</button>`)},
   applyRoster:()=>{const s=activeSession(),L=ctxMatches('s',s.id).length;s.join=s.join||{};[...SEL].forEach(i=>{if(!s.ids.includes(i))s.join[i]=L});s.ids=[...SEL];s.next=null;if(!s.cur||![...s.cur.a,...s.cur.b].every(i=>s.ids.includes(i)))s.cur=null;SEL.clear();save();closeModal()},
-  regen:e=>{const o=getOwner(e.dataset.own);o.cur=pickNext(o.ids,ctxMatches(e.dataset.own,o.id),e.dataset.own==='s'?15:40);save();render()},
+  regen:e=>{const o=getOwner(e.dataset.own);o.cur=pickNext(o.ids,ctxMatches(e.dataset.own,o.id),e.dataset.own==='s'?15:40,e.dataset.own==='s');save();render()},
   swap:e=>{const o=getOwner(e.dataset.own);o.cur[e.dataset.k].reverse();save();render()},
   saveRes:e=>{const own=e.dataset.own,o=getOwner(own),c=o.cur,sa=parseInt(c.sa),sb=parseInt(c.sb),all=[...c.a,...c.b];
     if(isNaN(sa)||isNaN(sb)||sa<0||sb<0)return err('err_'+own,'Введите счёт обеих команд');
@@ -595,13 +610,14 @@ const A={
     if(new Set(all).size!==all.length)return err('err_'+own,'Один игрок указан дважды');
     let g=null;if(o.pg&&c.g){g={};for(const i of all){const v=c.g[i];if(v!==undefined&&v!==''){const n=parseInt(v);if(isNaN(n)||n<0)return err('err_'+own,'Проверьте голы игроков');g[i]=n}}
       const sum=t=>t.reduce((x,i)=>x+(g[i]||0),0);if(sum(c.a)>sa||sum(c.b)>sb)return err('err_'+own,'У игроков голов больше, чем счёт команды');if(!Object.keys(g).length)g=null}
-    e.disabled=true;
-    const m={id:c.bm?'tm_'+o.id+'_'+c.bm[0]+'_'+c.bm[1]:uid(),ts:Date.now(),ctx:{t:own,id:o.id},a:[...c.a],b:[...c.b],sa,sb,host:o.host||''};if(g)m.g=g;if(c.kind)m.kind=c.kind;if(c.bm)m.bm=[...c.bm];m.mg=1;
+    e.disabled=true;if(own==='s'&&!c.gid)c.gid='g'+ctxMatches('s',o.id).length;
+    const mid=own==='s'?'sm_'+o.id+'_'+c.gid:c.bm?'tm_'+o.id+'_'+c.bm[0]+'_'+c.bm[1]:uid();
+    const m={id:mid,ts:Date.now(),ctx:{t:own,id:o.id},a:[...c.a],b:[...c.b],sa,sb,host:o.host||''};if(own==='s')m.gid=c.gid;if(g)m.g=g;if(c.kind)m.kind=c.kind;if(c.bm)m.bm=[...c.bm];m.mg=1;
     if(c.kind==='throne'){const th=throneState(o,ctxMatches(own,o.id)),T=o.throne,ca=m.a.includes(T.champs[0]),won=ca?sa>sb:sb>sa,ch=ca?m.b:m.a;
       if(!won){m.bonus={};ch.forEach(i=>m.bonus[i]=th.bank)}else if(th.step===2){m.bonus={};T.champs.forEach(i=>m.bonus[i]=30)}}
     S.matches.push(m);
     if(own==='s'){const nx=o.next,ok=nx&&o.nextFor===[...c.a,'|',...c.b].join(',')&&[...nx.a,...nx.b].every(i=>o.ids.includes(i));o.next=null;o.nextFor=null;
-      if(ok&&!o.manual&&c.kind!=='throne'){o.cur={a:nx.a,b:nx.b};if(nx.kind)o.cur.kind=nx.kind;save();return render()}}
+      if(ok&&!o.manual&&c.kind!=='throne'){o.cur={a:nx.a,b:nx.b,gid:nx.gid};if(nx.kind)o.cur.kind=nx.kind;save();return render()}}
     if(c.bm){const[r,i]=c.bm,bm=o.br[r][i];bm.w=sa>sb?bm.a:bm.b;bm.mid=m.id;bm.sc=sa+':'+sb;adv(o,r,i)}
     o.cur=null;save();render()},
   undo:e=>{if(CONFIRM!=='u'+e.dataset.id){askConfirm('u'+e.dataset.id);return}CONFIRM=null;const ss=activeSession();if(ss&&TAB==='session'){ss.cur=null;ss.next=null}S.matches=S.matches.filter(m=>m.id!==e.dataset.id);save();render()},
@@ -634,7 +650,7 @@ const A={
   profile:e=>{const id=e.dataset.id;PMODE=TAB==='rating'?RMODE:(C.st[id].g||!C.st1[id].g?'2':'1');openModal(()=>profileHTML(id))},
   editPlayer:e=>openModal(()=>editHTML(e.dataset.id)),
   savePlayer:e=>{const p=P(e.dataset.id),n=document.getElementById('ep_name').value.trim();if(n)p.name=n;
-    p.note=document.getElementById('ep_note').value.trim();p.pos=document.getElementById('ep_pos').value;p.guest=document.getElementById('ep_g').checked;save();closeModal()},
+    p.note=document.getElementById('ep_note').value.trim();p.pos=document.getElementById('ep_pos').value;p.soulmate=document.getElementById('ep_soulmate').value||undefined;p.guest=document.getElementById('ep_g').checked;save();closeModal()},
   delPlayer:e=>{S.players=S.players.filter(p=>p.id!==e.dataset.id);save();closeModal()},
   closeModal:()=>closeModal(),
   help:e=>{const t=HELP[e.dataset.k]||'';const prev=MODALFN;HELPBACK=prev;openModal(()=>`<p style="font-size:16px;line-height:1.55">${t}</p><button class="btn dark" data-act="helpBack">Понятно</button>`)},
@@ -694,7 +710,7 @@ document.addEventListener('change',e=>{const el=e.target;if(el.dataset.chg&&CH[e
 try{['600 40px Oswald','400 30px Manrope','600 30px Manrope'].forEach(f=>document.fonts.load(f))}catch(e){}
 document.getElementById('bref').innerHTML=ic('refresh',18);snapAll();render();setSync(ONLINE?'wait':'');
 window.addEventListener('load',()=>{const w=window.Telegram&&Telegram.WebApp;if(w){try{w.ready();w.expand();w.setHeaderColor('#FFFFFF');w.setBackgroundColor('#FFFFFF')}catch(e){}}render()});
-if(ONLINE){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+if(ONLINE){pull(true);setInterval(()=>{if(!document.hidden)pull()},3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(NEEDRENDER&&!MODALFN&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){NEEDRENDER=false;render()}},50));
 </script>
 </body>

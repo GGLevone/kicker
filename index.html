@@ -98,7 +98,8 @@ td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight
 .bar{width:5px;height:32px;border-radius:3px;background:#C9C6BE;flex:none}.bar.top{background:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(30,31,33,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .modal.hidden{display:none}
-.sheet{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px 30px}
+html.modal-open,html.modal-open body{overflow:hidden;overscroll-behavior:none}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior-y:contain;border-radius:28px 28px 0 0;padding:20px 18px calc(30px + env(safe-area-inset-bottom,0px))}
 .qm{width:26px;height:26px;border-radius:50%;border:0;background:var(--card);color:var(--mu);font:700 13px Manrope,sans-serif;cursor:pointer;flex:none;padding:0;margin-left:8px;vertical-align:middle}
 .card .qm{background:#FFFFFF}.seg .qm{border-bottom:0;margin:0 0 6px auto;align-self:center;padding:0;color:var(--mu);background:var(--card);border-radius:50%}h2 .qm{transform:translateY(-4px)}
 .sbttl{font-weight:700;font-size:15px;margin:16px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -735,9 +736,13 @@ function render(){if(!LOADED){document.getElementById('app').innerHTML='<div cla
   }
   if(app.insertAdjacentHTML)app.insertAdjacentHTML('afterbegin',`<div class="row between"><span class="muted">${isHost(o)?'Вы хост':'Только просмотр'}</span>${isHost(o)||isAdmin()?`<button class="mini" data-act="hostMenu" data-own="${TAB==='session'?'s':'t'}">${isHost(o)?'Передать':'Забрать права хоста'}</button>`:''}</div>`)
 }
-function openModal(fn){MODALFN=fn;document.getElementById('sheet').innerHTML=fn();document.getElementById('modal').classList.remove('hidden')}
+function openModal(fn){
+  const sheet=document.getElementById('sheet');sheet.innerHTML=fn();MODALFN=fn;
+  document.documentElement?.classList.add('modal-open');
+  document.getElementById('modal').classList.remove('hidden');sheet.scrollTop=0
+}
 function refresh(){C=calc();if(MODALFN)document.getElementById('sheet').innerHTML=MODALFN();else render()}
-function closeModal(){MODALFN=null;document.getElementById('modal').classList.add('hidden');render();setTimeout(resumeRefresh,100)}
+function closeModal(){MODALFN=null;document.documentElement?.classList.remove('modal-open');document.getElementById('modal').classList.add('hidden');render();setTimeout(resumeRefresh,100)}
 const getOwner=o=>o==='s'?activeSession():activeTour();
 const err=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
 function addP(name,g,pos){const p={id:uid(),name:name.trim(),pos:pos||'any',guest:!!g,ts:Date.now()};S.players.push(p);return p}

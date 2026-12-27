@@ -52,10 +52,10 @@ label{display:block;margin:0 0 12px;color:var(--mu);font-size:13px}label input,l
 .roster .tog input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .roster input:not([type=checkbox]){min-width:0;font-size:16px}.roster .mini,.roster .chip{min-height:44px}.roster .mini{padding:9px 10px}
 .roster .mini[data-act="newRoster"]{flex:1;min-width:0;min-height:46px;font-size:14px;font-weight:700;background:transparent;color:#b43c28;border:1.5px solid #d5d2cb}
-.rlist{height:clamp(195px,39dvh,410px);overflow:auto;margin:10px 0;scrollbar-width:thin;overflow-anchor:none}
+.rlist{height:clamp(195px,39dvh,410px);overflow:auto;margin:10px 0;scrollbar-width:thin;overflow-anchor:none;overscroll-behavior-y:contain;padding:12px;border-radius:18px;background:#fff;border:1px solid #d6d3cb}
 .sheet .rlist{height:clamp(170px,33dvh,350px)}.roster .chip{max-width:100%;overflow-wrap:anywhere;border-radius:24px;padding:8px 13px}
 .roster .chip.on small{color:#deddd9}
-.picked{background:#fff;border-radius:17px;padding:11px;margin-bottom:12px}.sheet .picked{background:var(--card)}.picked .chips{margin-bottom:0}
+.picked{margin-bottom:12px}.picked .chips{margin-bottom:0}
 .rcap{font-size:11px;font-weight:700;letter-spacing:1px;color:#68665f;text-transform:uppercase;margin-bottom:8px}
 .rletter{display:flex;align-items:center;gap:10px;margin:9px 0 6px;font-weight:700;color:#ad402e}.rletter:after{content:'';flex:1;height:1px;background:var(--line)}
 .roster .row+.row{margin-top:8px}.roster .chip:focus-visible{outline:2px solid var(--blue)}
@@ -910,7 +910,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.dataset.f)FORM[el.
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.chg&&CH[el.dataset.chg])CH[el.dataset.chg](el)});
 try{['600 40px Oswald','400 30px Manrope','600 30px Manrope'].forEach(f=>document.fonts.load(f))}catch(e){}
 document.getElementById('bref').innerHTML=ic('refresh',18);snapAll();render();setSync(ONLINE?'wait':'');
-window.addEventListener('load',()=>{const w=window.Telegram&&Telegram.WebApp;if(w){try{w.ready();w.expand();w.setHeaderColor('#FFFFFF');w.setBackgroundColor('#FFFFFF')}catch(e){}}render()});
+window.addEventListener('load',()=>{const w=window.Telegram&&Telegram.WebApp;if(w){try{w.ready();w.expand();w.disableVerticalSwipes?.();w.setHeaderColor('#FFFFFF');w.setBackgroundColor('#FFFFFF')}catch(e){}}render()});
 function pollDelay(){return activeSession()||activeTour()?3000:15000}
 let lastPoll=Date.now(),busyPoll=false;
 if(ONLINE){
